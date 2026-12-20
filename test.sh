@@ -36,6 +36,23 @@ echo "=== 日志内容（$HIST）==="
 cat "$HIST"
 echo "======================="
 
+# 自定义 APPEND_HIST_FILE 指向不存在的目录时，应自动创建目录并记录
+echo "=== 自定义日志路径（目录不存在）==="
+CUSTOM="$TMP/custom/nested/history.log"
+export APPEND_HIST_FILE="$CUSTOM"
+case "$TARGET" in
+  bash) "$SHELL_BIN" -ic 'source ./'"$SNIPPET"'; echo custom-ok' >/dev/null ;;
+  zsh)  "$SHELL_BIN" -i -c 'source ./'"$SNIPPET"'; echo custom-ok' >/dev/null ;;
+  fish) "$SHELL_BIN" -i -c 'source ./'"$SNIPPET"'; echo custom-ok' >/dev/null ;;
+esac
+if [ ! -f "$CUSTOM" ]; then
+  echo "FAIL: 自定义日志目录未自动创建（$CUSTOM）" >&2; exit 1
+fi
+if ! grep -q 'session-start' "$CUSTOM"; then
+  echo "FAIL: 自定义日志路径未写入会话标记" >&2; exit 1
+fi
+echo "PASS: 自定义日志路径目录自动创建"
+
 # 验证：追加且包含命令记录
 if grep -q 'session-start' "$HIST"; then echo "PASS: 含 session-start"; else echo "FAIL: 缺 session-start" >&2; exit 1; fi
 if grep -q 'ls' "$HIST" && grep -q 'hello' "$HIST" && grep -q 'pwd' "$HIST"; then

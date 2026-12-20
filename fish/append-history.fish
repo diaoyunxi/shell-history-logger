@@ -29,6 +29,15 @@ if not set -q __APPEND_HISTORY_FISH_LOADED
         else
             set file "$HOME/.history"
         end
+        # APPEND_HIST_FILE 可指向尚未创建的目录，写前先补齐父目录。
+        set -l dir (dirname -- $file 2>/dev/null)
+        if test -z "$dir"
+            set dir .
+        end
+        if not test -d "$dir"
+            mkdir -p -- $dir 2>/dev/null
+            or return
+        end
         set -l ts (date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null; or date '+%Y-%m-%d %H:%M:%S')
         printf '%s | %s | pid=%s | cwd=%s | %s\n' \
             $ts $argv[1] $argv[2] $argv[3] $argv[4] >> $file 2>/dev/null
