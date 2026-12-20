@@ -25,6 +25,15 @@ if [[ -z "${__APPEND_HISTORY_BASH_LOADED:-}" ]]; then
   # __append_history_bash_write <shell标签> <pid> <cwd> <命令或事件>
   __append_history_bash_write() {
     local file="${APPEND_HIST_FILE:-$HOME/.history}"
+    # APPEND_HIST_FILE 可指向尚未创建的目录（见 README 配置项说明），
+    # 直接 >> 会因父目录不存在而静默丢掉整条日志。
+    local dir="${file%/*}"
+    if [[ "$dir" == "$file" ]]; then
+      dir="."
+    elif [[ -z "$dir" ]]; then
+      dir="/"
+    fi
+    [[ -d "$dir" ]] || mkdir -p -- "$dir" 2>/dev/null || return 0
     printf '%s | %s | pid=%s | cwd=%s | %s\n' \
       "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$1" "$2" "$3" "$4" >> "$file" 2>/dev/null
     return 0
