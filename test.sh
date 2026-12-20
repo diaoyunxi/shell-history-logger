@@ -43,4 +43,22 @@ if grep -q 'ls' "$HIST" && grep -q 'hello' "$HIST" && grep -q 'pwd' "$HIST"; the
 else
   echo "FAIL: 部分命令未被记录" >&2; exit 1
 fi
+# 验证：PROMPT_COMMAND 被重复调用（如空回车）时不应重复写入同一条命令
+if [ "$TARGET" = "bash" ]; then
+  echo "=== 重复提示符不应重复记录 ==="
+  DEDUP="$TMP/dedup.log"
+  APPEND_HIST_FILE="$DEDUP" "$SHELL_BIN" -c '
+    source ./'"$SNIPPET"'
+    history -s "echo dedup-check"
+    __append_history_bash_log
+    __append_history_bash_log
+  '
+  COUNT="$(grep -c 'echo dedup-check' "$DEDUP" || true)"
+  if [ "$COUNT" -eq 1 ]; then
+    echo "PASS: 重复提示符未重复记录"
+  else
+    echo "FAIL: 同一命令被记录 ${COUNT} 次" >&2; exit 1
+  fi
+fi
+
 echo "ALL PASS ($TARGET)"
