@@ -41,10 +41,18 @@ if [[ -z "${__APPEND_HISTORY_BASH_LOADED:-}" ]]; then
 
   # 由 PROMPT_COMMAND 调用：记录刚刚执行完的那条命令
   __append_history_bash_log() {
-    local cmd
-    # history 1 形如 "  42  ls -la"，去掉序号与前置空白，保留命令原文
-    cmd="$(history 1 2>/dev/null | sed -e 's/^[[:space:]]*[0-9]*[[:space:]]*//')"
-    [[ -n "$cmd" ]] || return 0
+    local line id cmd
+    # PROMPT_COMMAND 在空回车、Ctrl+C 等未执行命令的场景下也会被调用，
+    # 此时 history 1 仍指向上一条命令。用历史序号去重，避免把同一条命令反复写进日志。
+    line="$(history 1 2>/dev/null)"
+    [[ -n "$line" ]] || return 0
+    # history 1 形如 "  42  ls -la"：首个字段是历史序号，其余为命令原文
+    read -r id cmd <<< "$line"
+    [[ "$id" =~ ^[0-9]+$ && -n "$cmd" ]] || return 0
+    if [[ "$id" == "${__append_history_bash_last_id:-}" ]]; then
+      return 0
+    fi
+    __append_history_bash_last_id="$id"
     __append_history_bash_write bash "$$" "$PWD" "$cmd"
     return 0
   }
