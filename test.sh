@@ -38,11 +38,11 @@ if [ "$TARGET" = "bash" ]; then
   "$SHELL_BIN" -c '
     PROMPT_COMMAND=("echo hook-one" "echo hook-two")
     source ./'"$SNIPPET"'
-    [[ "$(declare -p PROMPT_COMMAND)" == declare\ -a* ]] || { echo "FAIL: PROMPT_COMMAND 被降级为标量" >&2; exit 1; }
-    case "${PROMPT_COMMAND[*]}" in
-      *"echo hook-one"*"echo hook-two"*"__append_history_bash_log"*) ;;
-      *) echo "FAIL: 原有钩子或日志钩子缺失" >&2; exit 1 ;;
-    esac
+    [[ "$(declare -p PROMPT_COMMAND)" == declare\ -a* ]] || { echo "FAIL: PROMPT_COMMAND 不再是数组" >&2; exit 1; }
+    [[ "${#PROMPT_COMMAND[@]}" -eq 3 ]] || { echo "FAIL: 钩子未以独立元素追加" >&2; exit 1; }
+    [[ "${PROMPT_COMMAND[0]}" == "echo hook-one" ]] || { echo "FAIL: 原钩子被改写" >&2; exit 1; }
+    [[ "${PROMPT_COMMAND[1]}" == "echo hook-two" ]] || { echo "FAIL: 原钩子丢失" >&2; exit 1; }
+    [[ "${PROMPT_COMMAND[2]}" == "__append_history_bash_log" ]] || { echo "FAIL: 日志钩子未追加" >&2; exit 1; }
   ' || exit 1
   echo "PASS: 数组钩子保留"
 fi
