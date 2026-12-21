@@ -59,7 +59,7 @@ if [[ -z "${__APPEND_HISTORY_BASH_LOADED:-}" ]]; then
 
   # 注册进 PROMPT_COMMAND（只追加，不覆盖；幂等；兼容 4.4+ 的数组形式）
   if [[ "${PROMPT_COMMAND[*]:-}" != *"__append_history_bash_log"* ]]; then
-    if [[ "${BASH_VERSINFO[0]}" -gt 4 || "${BASH_VERSINFO[0]}" -eq 4 ]] && [[ "${BASH_VERSINFO[1]:-0}" -ge 4 ]]; then
+    if (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )); then
       PROMPT_COMMAND+=('__append_history_bash_log')   # bash >= 4.4：数组追加，不影响既有元素
     elif [[ -n "${PROMPT_COMMAND:-}" ]]; then
       PROMPT_COMMAND="${PROMPT_COMMAND}

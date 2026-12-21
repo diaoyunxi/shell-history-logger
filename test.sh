@@ -31,6 +31,22 @@ case "$TARGET" in
   fish) "$SHELL_BIN" -i -c 'source ./'"$SNIPPET"'; ls; echo hello; pwd' >/dev/null ;;
 esac
 
+# bash 5.x 也支持数组形式的 PROMPT_COMMAND；source 后不能把它降为标量，
+# 否则用户原有的其它钩子会被丢掉。
+if [ "$TARGET" = "bash" ]; then
+  echo "=== PROMPT_COMMAND 数组不应被降级 ==="
+  "$SHELL_BIN" -c '
+    PROMPT_COMMAND=("echo hook-one" "echo hook-two")
+    source ./'"$SNIPPET"'
+    [[ "$(declare -p PROMPT_COMMAND)" == declare\ -a* ]] || { echo "FAIL: PROMPT_COMMAND 不再是数组" >&2; exit 1; }
+    [[ "${#PROMPT_COMMAND[@]}" -eq 3 ]] || { echo "FAIL: 钩子未以独立元素追加" >&2; exit 1; }
+    [[ "${PROMPT_COMMAND[0]}" == "echo hook-one" ]] || { echo "FAIL: 原钩子被改写" >&2; exit 1; }
+    [[ "${PROMPT_COMMAND[1]}" == "echo hook-two" ]] || { echo "FAIL: 原钩子丢失" >&2; exit 1; }
+    [[ "${PROMPT_COMMAND[2]}" == "__append_history_bash_log" ]] || { echo "FAIL: 日志钩子未追加" >&2; exit 1; }
+  ' || exit 1
+  echo "PASS: 数组钩子保留"
+fi
+
 echo "=== 日志内容（$HIST）==="
 [ -f "$HIST" ] || { echo "FAIL: 日志文件未生成" >&2; exit 1; }
 cat "$HIST"
