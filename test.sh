@@ -78,4 +78,20 @@ if [ "$TARGET" = "bash" ]; then
   fi
 fi
 
+# bash 5.x 也支持数组形式的 PROMPT_COMMAND；source 后不能把它降为标量，
+# 否则用户原有的其它钩子会被丢掉。
+if [ "$TARGET" = "bash" ]; then
+  echo "=== PROMPT_COMMAND 数组不应被降级 ==="
+  "$SHELL_BIN" -c '
+    PROMPT_COMMAND=("echo hook-one" "echo hook-two")
+    source ./'"$SNIPPET"'
+    [[ "$(declare -p PROMPT_COMMAND)" == declare\ -a* ]] || { echo "FAIL: PROMPT_COMMAND 被降级为标量" >&2; exit 1; }
+    case "${PROMPT_COMMAND[*]}" in
+      *"echo hook-one"*"echo hook-two"*"__append_history_bash_log"*) ;;
+      *) echo "FAIL: 原有钩子或日志钩子缺失" >&2; exit 1 ;;
+    esac
+  ' || exit 1
+  echo "PASS: 数组钩子保留"
+fi
+
 echo "ALL PASS ($TARGET)"
